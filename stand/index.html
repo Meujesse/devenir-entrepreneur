@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Le stand de marché en 3D : tester son idée</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+  :root { --rose: #F9E7E9; --ardoise: #637B89; --rouge: #C41725; --noir: #121212; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--rose); color: var(--noir);
+    font-family: Avenir, "Avenir Next", Nunito, "Segoe UI", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .scene { display: grid; grid-template-columns: minmax(250px, 37%) 1fr; width: 100%; height: 100%; }
+
+  /* Colonne de texte */
+  .col { display: flex; flex-direction: column; gap: 3.2vh; padding: 5vh 0 5vh 3.5%; min-height: 0; }
+  .col h1 { margin: 0; font-size: clamp(17px, 2.5vw, 27px); font-weight: 900; line-height: 1.15; }
+  body.integre .col h1 { display: none; }
+  .aide { margin: 0; font-size: clamp(13px, 1.5vw, 16px); line-height: 1.45; color: var(--ardoise); font-weight: 600; }
+  .compteur { align-self: flex-start; background: #fff; border: 2px solid var(--noir); border-radius: 999px;
+    padding: .4em 1em; font-size: clamp(12px, 1.4vw, 15px); font-weight: 800; }
+  .compteur b { color: var(--rouge); }
+
+  /* Carte du point ouvert, puis bilan */
+  .carte, .bilan { border-radius: 16px; padding: 1em 1.15em 1.05em; font-size: clamp(13px, 1.45vw, 15.5px); line-height: 1.45; display: none; }
+  .carte { position: relative; background: #fff; border: 2px solid var(--noir); box-shadow: 6px 6px 0 var(--ardoise); }
+  .carte.on, .bilan.on { display: block; animation: entree .2s ease-out; }
+  @keyframes entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .carte .num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--rouge); color: #fff; font-weight: 900; font-size: 14px; margin-right: .5em; vertical-align: middle; }
+  .carte h2 { display: inline; margin: 0; font-size: clamp(15px, 1.8vw, 19px); font-weight: 900; vertical-align: middle; }
+  .carte p { margin: .6em 0 0; }
+  .bilan { background: var(--noir); color: #fff; font-weight: 600; }
+  .bilan b { display: block; color: var(--rose); font-weight: 900; margin-bottom: .25em; }
+
+  /* Modèle 3D */
+  .vue { position: relative; min-width: 0; min-height: 0; }
+  model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent;
+    --poster-color: transparent; --progress-bar-color: var(--rouge); cursor: grab; }
+  model-viewer:active { cursor: grabbing; }
+
+  /* Points à cliquer */
+  .pt { position: relative; width: 0; height: 0; }
+  .pt button { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff;
+    background: var(--rouge); color: #fff; font: 900 15px/1 Avenir, "Avenir Next", Nunito, sans-serif; cursor: pointer;
+    box-shadow: 0 2px 10px rgba(18,18,18,.35); transition: transform .15s, background .2s, opacity .25s; padding: 0; }
+  .pt button:hover, .pt button:focus-visible { transform: scale(1.15); outline: none; }
+  .pt.vu button { background: var(--ardoise); }
+  .pt.ouvert button { background: var(--noir); transform: scale(1.15); }
+  .pt[data-visible="false"] button, .pt:not([data-visible]) button { opacity: 0; pointer-events: none; }
+
+  @media (max-width: 620px) {
+    .scene { grid-template-columns: 1fr; grid-template-rows: 56% 1fr; }
+    .vue { order: 1; } .col { order: 2; padding: 2vh 5% 2vh; gap: 1.6vh; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="scene">
+  <div class="col">
+    <h1>Tester son idée à petite échelle</h1>
+    <p class="aide" id="aide">Faites tourner le stand à la souris ou au doigt, puis cliquez sur les quatre points.</p>
+    <div class="compteur"><b id="n">0</b> / 4 points vus</div>
+    <div class="carte" id="carte" role="status" aria-live="polite">
+      <span class="num" id="cnum"></span><h2 id="ctitre"></h2>
+      <p id="ctexte"></p>
+    </div>
+    <div class="bilan" id="bilan"><b>Quatre repères, un seul stand.</b>Avant de louer une boutique, vous savez où vous installer, à quel prix vendre, ce que vos clients demandent et ce qui se vend.</div>
+  </div>
+
+  <div class="vue">
+    <model-viewer id="stand" src="stand.glb?v=1" alt="Un petit stand de fleuriste de marché en 3D"
+      camera-controls disable-pan disable-zoom interaction-prompt="none" touch-action="pan-y"
+      camera-orbit="-25deg 80deg 84%" min-camera-orbit="auto 68deg 84%" max-camera-orbit="auto 90deg 84%"
+      environment-image="neutral" exposure="1.05" shadow-intensity="0.9" shadow-softness="0.9" loading="eager" reveal="auto">
+    </model-viewer>
+  </div>
+</div>
+<script>
+  // Positions relevées sur le modèle (repère du fichier stand.glb, en mètres).
+  // Le point 4 regarde vers l'arrière : il n'apparaît que du côté du vendeur, il faut donc tourner le stand.
+  const POINTS = [
+    { id: 'emplacement', position: '-0.21m 0.06m 0.40m', normal: '0m 0.6m 0.8m', titre: "L'emplacement",
+      texte: "Un stand se déplace. Essayez deux ou trois marchés avant de signer un bail : vous verrez où passent vos clients." },
+    { id: 'prix', position: '0.293m 0.275m 0.30m', normal: '0m 0.42m 0.91m', titre: 'Les prix affichés',
+      texte: "Écrivez vos prix sur l'ardoise et changez-les d'une semaine à l'autre. Vous repérez vite le prix que vos clients acceptent." },
+    { id: 'retours', position: '-0.06m 0.39m -0.05m', normal: '0m 1m 0m', titre: 'Les retours des clients',
+      texte: "Notez dans un carnet ce que les clients demandent et ce qu'ils reposent. Ces remarques vous disent quoi ajuster." },
+    { id: 'ventes', position: '0.29m 0.47m -0.16m', normal: '0m 0.15m -1m', titre: 'Les premières ventes',
+      texte: "Comptez votre caisse à la fin de chaque marché. Ce chiffre vous dit si votre idée trouve ses acheteurs." }
+  ];
+  if (new URLSearchParams(location.search).has('integre')) document.body.classList.add('integre');
+  const mv = document.getElementById('stand');
+  // Sur un écran étroit, la caméra recule pour que le stand tienne en entier.
+  const RAYON = matchMedia('(max-width: 620px)').matches ? '108%' : '84%';
+  mv.cameraOrbit = '-25deg 80deg ' + RAYON; mv.minCameraOrbit = 'auto 68deg ' + RAYON; mv.maxCameraOrbit = 'auto 90deg ' + RAYON;
+  const carte = document.getElementById('carte'), bilan = document.getElementById('bilan'), aide = document.getElementById('aide');
+  const vus = new Set(); let ouvert = null;
+  POINTS.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'pt'; d.slot = 'hotspot-' + p.id; d.dataset.position = p.position; d.dataset.normal = p.normal;
+    d.dataset.visibilityAttribute = 'visible';
+    d.innerHTML = '<button type="button" aria-label="Point ' + (i + 1) + ' : ' + p.titre + '">' + (i + 1) + '</button>';
+    d.querySelector('button').addEventListener('click', e => { e.stopPropagation(); ouvrir(i); });
+    mv.appendChild(d); p.el = d;
+  });
+  function ouvrir(i) {
+    const p = POINTS[i];
+    POINTS.forEach(q => q.el.classList.remove('ouvert'));
+    p.el.classList.add('ouvert', 'vu'); ouvert = i; vus.add(i);
+    document.getElementById('cnum').textContent = i + 1;
+    document.getElementById('ctitre').textContent = p.titre;
+    document.getElementById('ctexte').textContent = p.texte;
+    carte.classList.remove('on'); void carte.offsetWidth; carte.classList.add('on');
+    document.getElementById('n').textContent = vus.size;
+    const reste = POINTS.length - vus.size;
+    aide.textContent = reste ? 'Il reste ' + reste + (reste > 1 ? ' points à découvrir. Tournez le stand pour les trouver.' : ' point à découvrir. Tournez le stand pour le trouver.') : 'Vous avez vu les quatre points.';
+    if (!reste) bilan.classList.add('on');
+  }
+</script>
+</body>
+</html>
