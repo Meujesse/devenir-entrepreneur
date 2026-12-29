@@ -115,7 +115,7 @@
   </div>
 
   <div class="vue">
-    <model-viewer id="stand" src="stand.glb?v=1" alt="Un petit stand de fleuriste de marché en 3D"
+    <model-viewer id="stand" src="stand.glb?v=2" alt="Un petit stand de fleuriste de marché en 3D"
       camera-controls disable-pan disable-zoom interaction-prompt="none" touch-action="pan-y"
       camera-orbit="-25deg 80deg 77%" min-camera-orbit="auto 68deg 77%" max-camera-orbit="auto 90deg 77%" camera-target="0m 0.35m 0m"
       environment-image="neutral" exposure="1.05" shadow-intensity="0.9" shadow-softness="0.9" loading="eager" reveal="auto">
@@ -126,13 +126,13 @@
   // Positions relevées sur le modèle (repère du fichier stand.glb, en mètres).
   // Le point 4 regarde vers l'arrière : il n'apparaît que du côté du vendeur, il faut donc tourner le stand.
   const POINTS = [
-    { id: 'emplacement', position: '-0.21m 0.06m 0.40m', normal: '0m 0.6m 0.8m', titre: "L'emplacement",
+    { id: 'emplacement', position: '-0.20m 0.056m 0.41m', normal: '0m 0.6m 0.8m', titre: "L'emplacement",
       texte: "Un stand se déplace. Essayez deux ou trois marchés avant de signer un bail : vous verrez où passent vos clients." },
-    { id: 'prix', position: '0.293m 0.275m 0.30m', normal: '0m 0.42m 0.91m', titre: 'Les prix affichés',
+    { id: 'prix', position: '0.27m 0.187m 0.345m', normal: '0m 0.42m 0.91m', titre: 'Les prix affichés',
       texte: "Écrivez vos prix sur l'ardoise et changez-les d'une semaine à l'autre. Vous repérez vite le prix que vos clients acceptent." },
-    { id: 'retours', position: '-0.06m 0.39m -0.05m', normal: '0m 1m 0m', titre: 'Les retours des clients',
+    { id: 'retours', position: '-0.01m 0.535m 0.20m', normal: '0m 1m 0m', titre: 'Les retours des clients',
       texte: "Notez dans un carnet ce que les clients demandent et ce qu'ils reposent. Ces remarques vous disent quoi ajuster." },
-    { id: 'ventes', position: '0.29m 0.47m -0.16m', normal: '0m 0.15m -1m', titre: 'Les premières ventes',
+    { id: 'ventes', position: '0.348m 0.565m 0.10m', normal: '0m 0.15m -1m', titre: 'Les premières ventes',
       texte: "Comptez votre caisse à la fin de chaque marché. Ce chiffre vous dit si votre idée trouve ses acheteurs." }
   ];
   if (new URLSearchParams(location.search).has('integre')) document.body.classList.add('integre');
